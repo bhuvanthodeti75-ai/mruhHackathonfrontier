@@ -532,9 +532,21 @@ class NeonGuardianGame {
 
     this.hud.hideNameError();
     this.playerName = name;
+
+    // 1. Always persist locally (works even if server is offline)
     localStorage.setItem('neon_guardian_player_name', name);
 
-    // Transition to the main menu start screen
+    // 2. Fire-and-forget POST to backend — saves name into players.db
+    fetch('http://localhost:3001/api/players', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    })
+      .then(r => r.json())
+      .then(data => console.log(`[NEON GUARDIAN] Player saved to DB → id=${data.id}, name="${data.name}"`))
+      .catch(() => console.warn('[NEON GUARDIAN] Backend offline — name saved to localStorage only.'));
+
+    // 3. Transition to the main menu start screen
     this.hud.hideNameScreen();
     this.hud.showMenu();
   }

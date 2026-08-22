@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node server.js",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },
@@ -13,7 +14,10 @@
     "@babylonjs/gui": "^7.54.3",
     "@babylonjs/loaders": "^7.54.3",
     "@babylonjs/materials": "^7.54.3",
-    "@mediapipe/tasks-vision": "^0.10.18"
+    "@mediapipe/tasks-vision": "^0.10.18",
+    "better-sqlite3": "^13.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
