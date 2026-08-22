@@ -21,7 +21,10 @@ export class FPSCamera {
   public cameraSensitivityX: number = 3.6;
   public cameraSensitivityY: number = 2.8;
   public deadZone: number = 0.025;
-  public smoothingSpeed: number = 14.0;
+  public smoothingSpeed: number = 8.0;
+
+  // Recoil / camera shake offsets
+  private shakeOffset: Vector3 = Vector3.Zero();
 
   public setSensitivityMultiplier(multiplier: number) {
     const m = Math.max(0.2, Math.min(3.0, multiplier));
@@ -182,9 +185,13 @@ export class FPSCamera {
       this.handPitch = -effectiveDeltaY * this.cameraSensitivityY;
     }
 
-    // Combine hand orientation and backup mouse look
-    this.yaw = this.handYaw + this.mouseYaw;
-    this.pitch = this.handPitch + this.mousePitch;
+    // Decay shakeOffset smoothly over time
+    const decayFactor = Math.exp(-22 * deltaTime);
+    this.shakeOffset.scaleInPlace(decayFactor);
+
+    // Combine hand orientation, backup mouse look, and camera shake offset
+    this.yaw = this.handYaw + this.mouseYaw + this.shakeOffset.x;
+    this.pitch = this.handPitch + this.mousePitch + this.shakeOffset.y;
 
     // 5. Clamp camera angles to defensive FPS viewing frustum
     this.pitch = Math.max(this.maxPitchUp, Math.min(this.maxPitchDown, this.pitch));
@@ -220,8 +227,8 @@ export class FPSCamera {
   public addCameraShake(intensity: number = 0.015) {
     const shakeX = (Math.random() - 0.5) * intensity;
     const shakeY = (Math.random() - 0.5) * intensity;
-    this.camera.rotation.x += shakeY;
-    this.camera.rotation.y += shakeX;
+    this.shakeOffset.x += shakeX;
+    this.shakeOffset.y += shakeY;
   }
 }
 

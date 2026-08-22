@@ -44,6 +44,10 @@ export class WeaponSystem {
   private recoilRotOffset: Vector3 = Vector3.Zero();
   private swayTime: number = 0;
 
+  // Pre-created materials for performance / smoothness
+  private tracerMat: StandardMaterial;
+  private sparkMat: StandardMaterial;
+
   // Weapon Stats & Fire Rate
   public isUnlimitedAmmo: boolean = true;
   public maxMagAmmo: number = 999;
@@ -87,6 +91,15 @@ export class WeaponSystem {
     this.muzzleFlashMesh.material = this.muzzleFlashMat;
     this.muzzleFlashMesh.isPickable = false;
     this.muzzleFlashMesh.isVisible = false;
+
+    // Pre-create tracer and spark materials for performance / smoothness
+    this.tracerMat = new StandardMaterial('TracerMat', this.scene);
+    this.tracerMat.emissiveColor = new Color3(0.0, 1.0, 0.7); // Neon Sci-Fi Cyan/Green
+    this.tracerMat.disableLighting = true;
+
+    this.sparkMat = new StandardMaterial('HitSparkMat', this.scene);
+    this.sparkMat.emissiveColor = new Color3(0.0, 1.0, 0.85); // Bright Neon Cyan sparks
+    this.sparkMat.disableLighting = true;
 
     this.initWeapon(1);
   }
@@ -271,16 +284,12 @@ export class WeaponSystem {
     const distance = Vector3.Distance(muzzleWorldPos, targetPoint);
     if (distance <= 0.1) return;
 
-    const tracerMat = new StandardMaterial('TracerMat', this.scene);
-    tracerMat.emissiveColor = new Color3(0.0, 1.0, 0.7); // Neon Sci-Fi Cyan/Green
-    tracerMat.disableLighting = true;
-
     const tracer = MeshBuilder.CreateCylinder('Tracer', {
       diameter: 0.03,
       height: distance
     }, this.scene);
 
-    tracer.material = tracerMat;
+    tracer.material = this.tracerMat;
     tracer.isPickable = false;
     tracer.position = Vector3.Center(muzzleWorldPos, targetPoint);
     tracer.lookAt(targetPoint);
@@ -288,22 +297,17 @@ export class WeaponSystem {
 
     setTimeout(() => {
       tracer.dispose();
-      tracerMat.dispose();
     }, 50);
   }
 
   private spawnHitEffect(hitPoint: Vector3) {
     const sparkCount = 6;
-    const sparkMat = new StandardMaterial('HitSparkMat', this.scene);
-    sparkMat.emissiveColor = new Color3(0.0, 1.0, 0.85); // Bright Neon Cyan sparks
-    sparkMat.disableLighting = true;
-
     const sparks: Mesh[] = [];
     const velocities: Vector3[] = [];
 
     for (let i = 0; i < sparkCount; i++) {
       const spark = MeshBuilder.CreatePlane(`HitSpark_${i}`, { size: 0.05 }, this.scene);
-      spark.material = sparkMat;
+      spark.material = this.sparkMat;
       spark.position = hitPoint.clone();
       spark.isPickable = false;
 
@@ -324,7 +328,6 @@ export class WeaponSystem {
         for (const s of sparks) {
           s.dispose();
         }
-        sparkMat.dispose();
       } else {
         const dt = 0.016;
         for (let i = 0; i < sparks.length; i++) {

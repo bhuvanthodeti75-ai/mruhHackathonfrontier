@@ -49,10 +49,23 @@ export class EnemyManager {
   public onWaveCleared?: (waveNumber: number) => void;
   public isShieldActive: boolean = false;
 
+  // Pre-created laser materials for optimization
+  private enemyLaserMat!: StandardMaterial;
+  private bossLaserMat!: StandardMaterial;
+
   constructor(scene: Scene, soundFX: SoundFX) {
     this.scene = scene;
     this.soundFX = soundFX;
     this.loader = new EnemyModelLoader(scene);
+
+    // Pre-create laser materials to eliminate garbage collection / shader compilation spikes
+    this.enemyLaserMat = new StandardMaterial('EnemyLaserMat', this.scene);
+    this.enemyLaserMat.emissiveColor = new Color3(1.0, 0.2, 0.2);
+    this.enemyLaserMat.disableLighting = true;
+
+    this.bossLaserMat = new StandardMaterial('BossLaserMat', this.scene);
+    this.bossLaserMat.emissiveColor = new Color3(1.0, 0.5, 0.0);
+    this.bossLaserMat.disableLighting = true;
   }
 
   /**
@@ -104,7 +117,7 @@ export class EnemyManager {
 
     const baseHealth = isBoss ? 500 : (100 * this.currentLevelConfig.enemyHealthMultiplier);
     const baseSpeed = isBoss ? 2.8 : (3.8 * this.currentLevelConfig.enemySpeedMultiplier);
-    const baseDamage = Math.round((isBoss ? 18 : 8) * this.currentLevelConfig.enemyDamageMultiplier);
+    const baseDamage = Math.round((isBoss ? 10 : 4) * this.currentLevelConfig.enemyDamageMultiplier);
 
     const enemy: EnemyInstance = {
       id,
@@ -209,16 +222,12 @@ export class EnemyManager {
     const startPos = enemy.rig.root.position.add(new Vector3(0, 2.2, 0.4));
     const targetPos = playerPos.clone();
 
-    const laserMat = new StandardMaterial('EnemyLaserMat', this.scene);
-    laserMat.emissiveColor = enemy.isBoss ? new Color3(1.0, 0.5, 0.0) : new Color3(1.0, 0.2, 0.2);
-    laserMat.disableLighting = true;
-
     const laser = MeshBuilder.CreateCylinder('EnemyBolt', {
       diameter: enemy.isBoss ? 0.1 : 0.05,
       height: enemy.isBoss ? 1.4 : 1.0
     }, this.scene);
 
-    laser.material = laserMat;
+    laser.material = enemy.isBoss ? this.bossLaserMat : this.enemyLaserMat;
     laser.position = startPos.clone();
     laser.lookAt(targetPos);
     laser.rotation.x += Math.PI / 2;
@@ -236,7 +245,6 @@ export class EnemyManager {
       if (progress >= 1.0) {
         clearInterval(interval);
         laser.dispose();
-        laserMat.dispose();
 
         if (this.isShieldActive) {
           this.soundFX.playShieldDeflect();

@@ -19,11 +19,15 @@ export class AbilitySystem {
   private enemyManager: EnemyManager;
 
   // Shield state
-  public shieldEnergy: number = 100;
-  public maxShieldEnergy: number = 100;
+  public shieldEnergy: number = 200;
+  public maxShieldEnergy: number = 200;
   public isShieldActive: boolean = false;
   private shieldMesh: Mesh;
   private shieldMat: StandardMaterial;
+
+  // Pre-created materials for performance / smoothness
+  private plasmaMat: StandardMaterial;
+  private detonatedMat: StandardMaterial;
 
   // Fireball / Plasma Projectile state
   private lastFireballTime: number = 0;
@@ -47,17 +51,27 @@ export class AbilitySystem {
     this.shieldMesh.parent = this.camera;
     this.shieldMesh.position = new Vector3(0, 0, 1.3);
     this.shieldMesh.isVisible = false;
+
+    // Pre-create materials for fireball/plasma/explosion to improve frame rate smoothness
+    this.plasmaMat = new StandardMaterial('PlasmaOrbMat', this.scene);
+    this.plasmaMat.emissiveColor = new Color3(1.0, 0.4, 0.0);
+    this.plasmaMat.disableLighting = true;
+
+    this.detonatedMat = new StandardMaterial('ExplosionBlastMat', this.scene);
+    this.detonatedMat.emissiveColor = new Color3(1.0, 0.6, 0.1);
+    this.detonatedMat.alpha = 0.8;
+    this.detonatedMat.disableLighting = true;
   }
 
   public update(deltaTime: number) {
     // Shield energy management
     if (this.isShieldActive) {
-      this.shieldEnergy = Math.max(0, this.shieldEnergy - deltaTime * 30);
+      this.shieldEnergy = Math.max(0, this.shieldEnergy - deltaTime * 20); // Slower drain
       if (this.shieldEnergy <= 0) {
         this.deactivateShield();
       }
     } else {
-      this.shieldEnergy = Math.min(this.maxShieldEnergy, this.shieldEnergy + deltaTime * 20);
+      this.shieldEnergy = Math.min(this.maxShieldEnergy, this.shieldEnergy + deltaTime * 25); // Faster recharge
     }
   }
 
@@ -95,12 +109,8 @@ export class AbilitySystem {
     const direction = forwardRay.direction.normalize();
 
     // Fireball Sphere Mesh
-    const plasmaMat = new StandardMaterial('PlasmaOrbMat', this.scene);
-    plasmaMat.emissiveColor = new Color3(1.0, 0.4, 0.0);
-    plasmaMat.disableLighting = true;
-
     const orb = MeshBuilder.CreateSphere('PlasmaOrb', { diameter: 0.5, segments: 16 }, this.scene);
-    orb.material = plasmaMat;
+    orb.material = this.plasmaMat;
     orb.position = startPos.clone();
 
     const orbLight = new PointLight('OrbLight', Vector3.Zero(), this.scene);
@@ -137,25 +147,14 @@ export class AbilitySystem {
         clearInterval(updateInterval);
         this.detonateFireball(currentPos);
         orb.dispose();
-        plasmaMat.dispose();
       }
     }, 16);
 
     return true;
   }
 
-  private detonatedMat?: StandardMaterial;
-
   private detonateFireball(impactPos: Vector3) {
     this.soundFX.playExplosion();
-
-    // Blast effect
-    if (!this.detonatedMat) {
-      this.detonatedMat = new StandardMaterial('ExplosionBlastMat', this.scene);
-      this.detonatedMat.emissiveColor = new Color3(1.0, 0.6, 0.1);
-      this.detonatedMat.alpha = 0.8;
-      this.detonatedMat.disableLighting = true;
-    }
 
     const blastSphere = MeshBuilder.CreateSphere('BlastSphere', { diameter: 0.6, segments: 16 }, this.scene);
     blastSphere.position = impactPos.clone();

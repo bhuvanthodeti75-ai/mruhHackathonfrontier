@@ -38,8 +38,8 @@ class NeonGuardianGame {
   // Game State
   private isPlaying: boolean = false;
   private isPaused: boolean = false;
-  private playerHP: number = 100;
-  private maxPlayerHP: number = 100;
+  private playerHP: number = 300;
+  private maxPlayerHP: number = 300;
   private score: number = 0;
 
   constructor() {
@@ -358,7 +358,7 @@ class NeonGuardianGame {
 
   public launchSpecificLevel(levelNum: number) {
     this.isPlaying = true;
-    this.playerHP = 100;
+    this.playerHP = 300;
     this.score = 0;
 
     this.fpsCamera.resetCalibration();
