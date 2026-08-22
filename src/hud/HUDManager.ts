@@ -43,6 +43,12 @@ export class HUDManager {
   private btnPauseRestart!: HTMLElement;
   private btnPauseMainMenu!: HTMLElement;
 
+  // Player Name Screen Elements
+  private nameOverlay!: HTMLElement;
+  private inputPlayerName!: HTMLInputElement;
+  private nameErrorMsg!: HTMLElement;
+  private btnNameContinue!: HTMLElement;
+
   constructor() {
     this.bindElements();
   }
@@ -83,6 +89,11 @@ export class HUDManager {
     this.btnPauseMap = document.getElementById('btn-pause-map')!;
     this.btnPauseRestart = document.getElementById('btn-pause-restart')!;
     this.btnPauseMainMenu = document.getElementById('btn-pause-mainmenu')!;
+
+    this.nameOverlay = document.getElementById('name-overlay')!;
+    this.inputPlayerName = document.getElementById('input-player-name') as HTMLInputElement;
+    this.nameErrorMsg = document.getElementById('name-error-msg')!;
+    this.btnNameContinue = document.getElementById('btn-name-continue')!;
   }
 
   public updateWeaponTitle(title: string) {
@@ -305,6 +316,53 @@ export class HUDManager {
           onRetry();
         };
       }
+    }
+  }
+
+  public showNameScreen() {
+    this.nameOverlay?.classList.remove('hidden');
+    if (this.inputPlayerName) {
+      this.inputPlayerName.focus();
+    }
+  }
+
+  public hideNameScreen() {
+    this.nameOverlay?.classList.add('hidden');
+  }
+
+  public getPlayerNameInput(): string {
+    return this.inputPlayerName?.value || '';
+  }
+
+  public setPlayerNameInput(name: string) {
+    if (this.inputPlayerName) {
+      this.inputPlayerName.value = name;
+    }
+  }
+
+  public showNameError() {
+    this.nameErrorMsg?.classList.remove('hidden');
+  }
+
+  public hideNameError() {
+    this.nameErrorMsg?.classList.add('hidden');
+  }
+
+  public bindNameContinueClick(onContinue: () => void) {
+    if (this.btnNameContinue) {
+      this.btnNameContinue.onclick = () => {
+        onContinue();
+      };
+    }
+  }
+
+  public bindNameInputKeyPress(onEnter: () => void) {
+    if (this.inputPlayerName) {
+      this.inputPlayerName.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          onEnter();
+        }
+      };
     }
   }
 }

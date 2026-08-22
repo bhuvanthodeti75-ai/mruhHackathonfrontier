@@ -1788,3 +1788,40 @@ html, body {
     text-align: center;
   }
 }
+
+/* --- Cyber Input & Name Screen Styles --- */
+.cyber-input {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 16px;
+  color: #e0f0ff;
+  background: rgba(4, 14, 22, 0.95);
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  padding: 12px 18px;
+  border-radius: 4px;
+  width: 100%;
+  text-align: center;
+  outline: none;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+}
+
+.cyber-input:focus {
+  border-color: rgba(0, 229, 255, 0.95);
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.5);
+  background: rgba(6, 20, 32, 0.98);
+}
+
+.cyber-input::placeholder {
+  color: rgba(0, 229, 255, 0.35);
+}
+
+.name-error {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  color: #ff3344;
+  letter-spacing: 1px;
+  margin-top: 4px;
+  text-shadow: 0 0 6px rgba(255, 51, 68, 0.4);
+  text-align: center;
+}

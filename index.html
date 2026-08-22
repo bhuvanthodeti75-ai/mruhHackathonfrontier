@@ -102,6 +102,19 @@
     </div>
   </div>
 
+  <!-- Player Name Screen (Shown on startup) -->
+  <div id="name-overlay" class="modal-overlay">
+    <div class="menu-card" style="border-color: rgba(0, 229, 255, 0.6); box-shadow: 0 0 45px rgba(0, 229, 255, 0.3);">
+      <h1 class="game-title" style="color: #00e5ff; text-shadow: 0 0 20px rgba(0, 229, 255, 0.6);">NEON GUARDIAN</h1>
+      <p class="game-subtitle" style="margin-bottom: 24px;">ENTER YOUR NAME</p>
+      <div style="display: flex; flex-direction: column; gap: 16px; align-items: center; width: 100%;">
+        <input type="text" id="input-player-name" placeholder="PILOT CALLSIGN" maxlength="20" class="cyber-input" autocomplete="off" />
+        <div id="name-error-msg" class="name-error hidden">ENTER PLAYER NAME</div>
+        <button id="btn-name-continue" class="menu-btn" style="width: 100%;">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Menu Modal (Hidden on startup; intro video plays directly) -->
   <div id="menu-overlay" class="modal-overlay hidden">
     <div class="menu-card">

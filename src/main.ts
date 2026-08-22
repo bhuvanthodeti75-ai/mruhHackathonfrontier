@@ -41,6 +41,7 @@ class NeonGuardianGame {
   private playerHP: number = 300;
   private maxPlayerHP: number = 300;
   private score: number = 0;
+  private playerName: string = '';
 
   constructor() {
     this.canvas = document.getElementById('renderCanvas') as HTMLCanvasElement;
@@ -141,8 +142,8 @@ class NeonGuardianGame {
       this.engine.resize();
     });
 
-    // 9. Directly start and play the cinematic intro video on first opening
-    this.startMissionFlow();
+    // 9. Start with the Player Name Screen instead of starting mission flow directly
+    this.setupNameScreen();
   }
 
   private setupDirectInput() {
@@ -501,6 +502,41 @@ class NeonGuardianGame {
 
       this.scene.render();
     });
+  }
+
+  private setupNameScreen() {
+    // Load existing player name if any
+    const savedName = localStorage.getItem('neon_guardian_player_name') || '';
+    this.playerName = savedName;
+    this.hud.setPlayerNameInput(savedName);
+
+    // Bind events
+    this.hud.bindNameContinueClick(() => this.handleNameSubmit());
+    this.hud.bindNameInputKeyPress(() => this.handleNameSubmit());
+
+    // Show name screen on start
+    this.hud.showNameScreen();
+  }
+
+  private handleNameSubmit() {
+    const name = this.hud.getPlayerNameInput().trim();
+
+    if (!name) {
+      this.hud.showNameError();
+      return;
+    }
+
+    if (name.length > 20) {
+      return;
+    }
+
+    this.hud.hideNameError();
+    this.playerName = name;
+    localStorage.setItem('neon_guardian_player_name', name);
+
+    // Transition to the main menu start screen
+    this.hud.hideNameScreen();
+    this.hud.showMenu();
   }
 }
 
