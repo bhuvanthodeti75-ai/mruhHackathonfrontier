@@ -171,6 +171,16 @@ export class EnemyManager {
           enemy.rig.root.position.y = -1.8 + bobY;
         }
 
+        // Look at player position and shoot from far
+        enemy.rig.root.lookAt(new Vector3(playerPos.x, -1.8, playerPos.z));
+        enemy.rig.root.rotation.x = 0;
+        enemy.rig.root.rotation.z = 0;
+
+        if (now - enemy.lastAttackTime >= enemy.attackIntervalMs) {
+          enemy.lastAttackTime = now;
+          this.executeEnemyAttack(enemy, playerPos);
+        }
+
         if (enemy.rig.root.position.z <= enemy.targetZ) {
           enemy.state = 'ATTACKING';
           if (enemy.rig.leftLeg && enemy.rig.leftLeg.name.includes('LeftLeg')) {
@@ -214,7 +224,9 @@ export class EnemyManager {
     laser.rotation.x += Math.PI / 2;
 
     const startTime = performance.now();
-    const duration = enemy.isBoss ? 180 : 220;
+    const distance = Vector3.Distance(startPos, targetPos);
+    const speed = enemy.isBoss ? 50.0 : 40.0;
+    const duration = (distance / speed) * 1000;
 
     const interval = setInterval(() => {
       const elapsed = performance.now() - startTime;
