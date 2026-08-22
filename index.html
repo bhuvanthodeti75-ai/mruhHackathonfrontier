@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON GUARDIAN — Futuristic First-Person City Defense</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <!-- 3D Babylon.js Canvas -->
+  <canvas id="renderCanvas"></canvas>
+
+  <!-- Tactical Gameplay HUD (Cyberpunk / Destiny Reference Style) -->
+  <div id="hud-overlay">
+    <!-- Top Left: Long Horizontal Bars (HP & SHIELD) -->
+    <div class="hud-top-left">
+      <div class="hud-bar-container">
+        <span class="hud-label">HP</span>
+        <div class="hud-bar-track">
+          <div id="hud-hp-fill" class="hud-bar-fill-hp"></div>
+        </div>
+        <span id="hud-hp-text" class="hud-val-text">100 / 100</span>
+      </div>
+      <div class="hud-bar-container">
+        <span class="hud-label shield-lbl">SHIELD</span>
+        <div class="hud-bar-track shield-track">
+          <div id="hud-shield-fill" class="hud-bar-fill-shield"></div>
+        </div>
+        <span id="hud-shield-text" class="hud-val-text">100%</span>
+      </div>
+    </div>
+
+    <!-- Top Right: Score & Sector Telemetry + Live Gesture Status + Settings Button -->
+    <div class="hud-top-right">
+      <div class="hud-top-actions">
+        <button id="btn-settings-hud" class="hud-settings-btn" title="Open System Settings">
+          <span class="settings-icon">⚙</span>
+          <span class="settings-label-text">SETTINGS</span>
+        </button>
+      </div>
+      <div class="telemetry-item">
+        <span class="telem-label">SCORE</span>
+        <span id="hud-score-val" class="telem-val">0</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telem-label">SECTOR</span>
+        <span id="hud-wave-val" class="telem-val">WAVE 1</span>
+      </div>
+      <!-- Compact Live Hand Tracking Monitor -->
+      <div class="gesture-tracking-box">
+        <div class="tracking-title">OPTICAL GESTURE FEED</div>
+        <div class="video-wrapper">
+          <video id="webcam-video" autoplay playsinline muted></video>
+          <canvas id="landmark-canvas" width="120" height="90"></canvas>
+        </div>
+        <div class="tracking-status" id="tracking-status-text">CAMERA INITIALIZING...</div>
+      </div>
+    </div>
+
+    <!-- Top Center / Right: Pause Button -->
+    <div class="hud-top-center-ctrl">
+      <button id="btn-pause-hud" class="hud-pause-btn">⏸ PAUSE</button>
+    </div>
+
+    <!-- Center: Small Futuristic Crosshair & Hitmarker -->
+    <div id="hud-crosshair">
+      <div class="crosshair-center-dot"></div>
+      <div class="crosshair-tick top"></div>
+      <div class="crosshair-tick bottom"></div>
+      <div class="crosshair-tick left"></div>
+      <div class="crosshair-tick right"></div>
+      <div id="hud-hitmarker"></div>
+    </div>
+
+    <!-- Floating Damage Numbers -->
+    <div id="damage-numbers-container"></div>
+
+    <!-- Bottom Center: Compact Futuristic Gesture HUD -->
+    <div class="hud-bottom-center">
+      <div id="gesture-fist" class="gesture-card">
+        <span class="gesture-name">✊ FIST [SHOOT]</span>
+      </div>
+      <div id="gesture-palm" class="gesture-card">
+        <span class="gesture-name">✋ OPEN PALM [SHIELD]</span>
+      </div>
+      <div id="gesture-fireball" class="gesture-card">
+        <span class="gesture-name">👉 POINT [FIREBALL]</span>
+      </div>
+      <div id="gesture-shield" class="gesture-card">
+        <span class="gesture-name">🛡️ SHIELD ACTIVE</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Tactical Ammo Status -->
+    <div class="hud-bottom-right">
+      <div class="ammo-display">
+        <span id="hud-ammo-cur" class="ammo-cur">24</span>
+        <span class="ammo-slash">/</span>
+        <span id="hud-ammo-res" class="ammo-res">120</span>
+      </div>
+      <span class="weapon-title">KITSUNE TACTICAL .45</span>
+    </div>
+  </div>
+
+  <!-- Main Menu Modal (Hidden on startup; intro video plays directly) -->
+  <div id="menu-overlay" class="modal-overlay hidden">
+    <div class="menu-card">
+      <h1 class="game-title">NEON GUARDIAN</h1>
+      <p class="game-subtitle">DEFEND THE CITY</p>
+      <div style="display: flex; flex-direction: column; gap: 12px; align-items: center;">
+        <button id="btn-start-game" class="menu-btn" style="width: 100%;">START MISSION</button>
+        <button id="btn-open-map" class="map-btn" style="width: 100%; padding: 12px 24px; font-size: 16px;">🗺 69-LEVEL CAMPAIGN MAP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tactical Settings Modal -->
+  <div id="settings-overlay" class="modal-overlay hidden">
+    <div class="settings-card">
+      <div class="settings-header">
+        <div class="settings-header-left">
+          <div class="settings-tag">SYS // TERMINAL CONFIG</div>
+          <h2 class="settings-title">SYSTEM SETTINGS</h2>
+        </div>
+        <button id="btn-settings-close-x" class="settings-close-x" title="Close Settings">✕</button>
+      </div>
+
+      <div class="settings-content">
+        <!-- 1. MUSIC -->
+        <div class="settings-section">
+          <div class="settings-section-title">
+            <span class="sec-icon">🎵</span>
+            <span>MUSIC</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">Music Track</span>
+            <label class="futuristic-toggle">
+              <input type="checkbox" id="setting-music-toggle" checked>
+              <span class="toggle-slider"></span>
+              <span id="setting-music-state" class="toggle-text state-on">ON</span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">Music Volume</span>
+            <div class="slider-container">
+              <input type="range" id="setting-music-vol" min="0" max="100" value="70" class="cyber-slider">
+              <span id="setting-music-vol-val" class="slider-val">70%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. SOUND EFFECTS -->
+        <div class="settings-section">
+          <div class="settings-section-title">
+            <span class="sec-icon">🔊</span>
+            <span>SOUND EFFECTS</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">SFX Audio</span>
+            <label class="futuristic-toggle">
+              <input type="checkbox" id="setting-sfx-toggle" checked>
+              <span class="toggle-slider"></span>
+              <span id="setting-sfx-state" class="toggle-text state-on">ON</span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">SFX Volume</span>
+            <div class="slider-container">
+              <input type="range" id="setting-sfx-vol" min="0" max="100" value="80" class="cyber-slider">
+              <span id="setting-sfx-val" class="slider-val">80%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. GRAPHICS QUALITY -->
+        <div class="settings-section">
+          <div class="settings-section-title">
+            <span class="sec-icon">🖥️</span>
+            <span>GRAPHICS</span>
+          </div>
+          <div class="settings-row">
+            <div class="label-with-desc">
+              <span class="settings-label">Render Quality</span>
+              <span class="settings-desc">Adjust resolution scale & visual fidelity</span>
+            </div>
+            <div class="segmented-control" id="setting-graphics-group">
+              <button type="button" class="seg-btn" data-quality="LOW">LOW</button>
+              <button type="button" class="seg-btn" data-quality="MEDIUM">MEDIUM</button>
+              <button type="button" class="seg-btn active" data-quality="HIGH">HIGH</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. CAMERA & HAND SENSITIVITY -->
+        <div class="settings-section">
+          <div class="settings-section-title">
+            <span class="sec-icon">📹</span>
+            <span>CAMERA</span>
+          </div>
+          <div class="settings-row">
+            <div class="label-with-desc">
+              <span class="settings-label">Hand Sensitivity</span>
+              <span class="settings-desc">Adjust camera rotation strength from hand movement</span>
+            </div>
+            <div class="slider-container">
+              <input type="range" id="setting-cam-sens" min="50" max="250" value="100" class="cyber-slider">
+              <span id="setting-cam-sens-val" class="slider-val">1.0x</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. GESTURE CONTROLS REFERENCE -->
+        <div class="settings-section controls-ref-section">
+          <div class="settings-section-title">
+            <span class="sec-icon">🎮</span>
+            <span>CONTROLS</span>
+          </div>
+          <div class="controls-reference-grid">
+            <div class="control-ref-card">
+              <div class="control-gesture-badge">✊ FIST</div>
+              <div class="control-arrow">→</div>
+              <div class="control-action-badge action-shoot">SHOOT</div>
+            </div>
+            <div class="control-ref-card">
+              <div class="control-gesture-badge">🖐 OPEN PALM</div>
+              <div class="control-arrow">→</div>
+              <div class="control-action-badge action-shield">SHIELD</div>
+            </div>
+            <div class="control-ref-card">
+              <div class="control-gesture-badge">☝ POINT</div>
+              <div class="control-arrow">→</div>
+              <div class="control-action-badge action-fireball">FIREBALL</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Reset & Resume -->
+      <div class="settings-actions">
+        <button id="btn-settings-reset" class="settings-btn-secondary" title="Restore default settings">↺ RESET SETTINGS</button>
+        <button id="btn-settings-resume" class="settings-btn-primary" title="Return to gameplay">▶ RESUME GAME</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Menu Modal -->
+  <div id="pause-overlay" class="modal-overlay hidden">
+    <div class="menu-card" style="border-color: rgba(0, 229, 255, 0.6); box-shadow: 0 0 45px rgba(0, 229, 255, 0.3);">
+      <h1 class="game-title" style="color: #00e5ff; text-shadow: 0 0 20px rgba(0, 229, 255, 0.6);">TACTICAL PAUSE</h1>
+      <p id="pause-sector-info" class="game-subtitle">MISSION SUSPENDED</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 12px; margin: 20px 0;">
+        <button id="btn-resume-game" class="menu-btn" style="width: 100%;">▶ RESUME MISSION</button>
+        <button id="btn-pause-settings" class="map-btn" style="width: 100%; padding: 12px 24px; font-size: 16px; border-color: rgba(0, 229, 255, 0.5); color: #00e5ff;">⚙ SETTINGS</button>
+        <button id="btn-pause-map" class="map-btn" style="width: 100%; padding: 12px 24px; font-size: 16px;">🗺 69-LEVEL CAMPAIGN MAP</button>
+        <button id="btn-pause-restart" class="map-btn" style="width: 100%; padding: 12px 24px; font-size: 16px; border-color: rgba(255, 170, 0, 0.5); color: #ffaa00;">↺ RESTART SECTOR</button>
+        <button id="btn-pause-mainmenu" class="map-btn" style="width: 100%; padding: 12px 24px; font-size: 16px; border-color: rgba(255, 51, 68, 0.5); color: #ff3344;">✖ ABORT TO MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Complete Modal -->
+  <div id="levelcomplete-overlay" class="modal-overlay hidden">
+    <div class="menu-card" style="border-color: rgba(0, 255, 102, 0.6); box-shadow: 0 0 45px rgba(0, 255, 102, 0.3);">
+      <h1 id="level-complete-title" class="game-title">LEVEL 1 COMPLETE</h1>
+      <p id="level-complete-subtitle" class="game-subtitle">SECTOR SECURED</p>
+      
+      <div class="level-rewards-box" style="margin: 20px 0; padding: 14px; background: rgba(0, 20, 15, 0.8); border: 1px solid rgba(0, 255, 102, 0.3); border-radius: 4px; text-align: left; font-family: 'Share Tech Mono', monospace;">
+        <div style="font-size: 11px; color: #7a9bb5; letter-spacing: 1.5px; margin-bottom: 6px;">MISSION INTELLIGENCE & UNLOCKS:</div>
+        <div id="reward-territory-text" style="font-size: 14px; color: #00e5ff; margin-bottom: 4px;">✔ TERRITORY SECURED: SECTOR 01</div>
+        <div id="reward-weapon-text" style="font-size: 14px; color: #00ff66;">⚡ WEAPON UNLOCKED: EXPLOSIVE AMMO</div>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button id="btn-next-level" class="menu-btn">CONTINUE TO MAP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-overlay" class="modal-overlay hidden">
+    <div class="menu-card">
+      <h1 class="game-title" style="color: #ff3344; text-shadow: 0 0 20px rgba(255, 51, 68, 0.6);">SECTOR COMPROMISED</h1>
+      <p class="game-subtitle">MISSION REPORT</p>
+      <div style="margin: 18px 0; font-size: 22px; font-family: 'Share Tech Mono', monospace;">
+        FINAL SCORE: <span id="final-score-val" style="color: #00ff66;">0</span>
+      </div>
+      <button id="btn-retry" class="menu-btn">REDEPLOY</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
