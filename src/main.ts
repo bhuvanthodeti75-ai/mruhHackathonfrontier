@@ -546,6 +546,16 @@ class NeonGuardianGame {
       .then(data => console.log(`[NEON GUARDIAN] Player saved to DB → id=${data.id}, name="${data.name}"`))
       .catch(() => console.warn('[NEON GUARDIAN] Backend offline — name saved to localStorage only.'));
 
+    // 3. Fire-and-forget POST to AWS Lambda → DynamoDB NeonGuardianPlayers
+    fetch('https://27fy4timr4fmo3c2cgwxivka6a0hglxt.lambda-url.eu-north-1.on.aws/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerName: name })
+    })
+      .then(r => r.json())
+      .then(data => console.log(`[AWS] Player saved to DynamoDB →`, data))
+      .catch(() => console.warn('[AWS] Lambda unreachable — game continues normally.'));
+
     // 3. Transition to the main menu start screen
     this.hud.hideNameScreen();
     this.hud.showMenu();
